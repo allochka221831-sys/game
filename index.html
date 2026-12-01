@@ -224,7 +224,10 @@ function spawnTraffic(){
   }
 }
 function updateCopsCount(cnt){
-  while(cops.length<cnt)cops.push({x:1860,y:1345+(cops.length%3)*35,a:Math.PI});
+  while(cops.length<cnt){
+    let idx=cops.length;
+    cops.push({x:1890,y:1160+idx*42,a:-Math.PI/2});
+  }
   if(cnt===0)cops=new Array();
 }
 function pickHero(name,clr,lbl){
@@ -254,7 +257,7 @@ function updTraffic(){
         return (fx*dx+fy*dy)>10&&(fx*dx+fy*dy)<68&&Math.abs(-fy*dx+fx*dy)<24;
       });
     }
-    let spd=stop?0:t.spd;
+    let spd=stop?0:1.35;
     t.x+=fx*spd;t.y+=fy*spd;
     let cx=rxList.find(rx=>Math.abs(t.x-rx)<30),cy=ryList.find(ry=>Math.abs(t.y-ry)<30);
     if(cx!==undefined&&cy!==undefined){
@@ -270,8 +273,18 @@ function updTraffic(){
         if(pick){t.a=pick.a;t.x=pick.x;t.y=pick.y;t.lastCross=key;}
       }
     }
-    if(Math.hypot(car.x-t.x,car.y-t.y)<26){car.vx*=-0.5;car.vy*=-0.5;dmg(70);}
+    if(Math.hypot(car.x-t.x,car.y-t.y)<26){car.vx*=-0.5;car.vy*=-0.5;dmg(65);}
   });
+}
+function moveCop(c){
+  let ang=Math.atan2(car.y-c.y,car.x-c.x),spd=2.1;
+  let tries=new Array(0,0.6,-0.6,1.2,-1.2,1.8,-1.8);
+  for(let i=0;i<tries.length;i++){
+    let ta=ang+tries[i];
+    let nx=c.x+Math.cos(ta)*spd,ny=c.y+Math.sin(ta)*spd;
+    if(!hit(nx,ny,14)){c.x=nx;c.y=ny;c.a=ta;break;}
+  }
+  if(Math.hypot(car.x-c.x,car.y-c.y)<26){car.vx*=-0.4;car.vy*=-0.4;dmg(65);}
 }
 function loop(){
   requestAnimationFrame(loop);
@@ -296,16 +309,16 @@ function loop(){
       }
     }
   }
-  const acc=(keys.ArrowUp||keys.KeyW)?0.24:((keys.ArrowDown||keys.KeyS)?-0.18:0);
+  const acc=(keys.ArrowUp||keys.KeyW)?0.13:((keys.ArrowDown||keys.KeyS)?-0.10:0);
   car.vx+=Math.cos(car.a)*acc;car.vy+=Math.sin(car.a)*acc;
   const fwd=car.vx*Math.cos(car.a)+car.vy*Math.sin(car.a),lat=-car.vx*Math.sin(car.a)+car.vy*Math.cos(car.a);
-  const nFwd=Math.max(-2.6,Math.min(4.2,fwd*0.95)),nLat=lat*0.75;
+  const nFwd=Math.max(-1.6,Math.min(2.5,fwd*0.95)),nLat=lat*0.75;
   car.vx=Math.cos(car.a)*nFwd-Math.sin(car.a)*nLat;car.vy=Math.sin(car.a)*nFwd+Math.cos(car.a)*nLat;
-  const turnSpeed=(Math.abs(nFwd)>0.2?(nFwd>0?1:-1):1)*0.052;
+  const turnSpeed=(Math.abs(nFwd)>0.15?(nFwd>0?1:-1):1)*0.046;
   if(keys.ArrowLeft||keys.KeyA)car.a-=turnSpeed;
   if(keys.ArrowRight||keys.KeyD)car.a+=turnSpeed;
-  if(!hit(car.x+car.vx,car.y,14))car.x+=car.vx;else{car.vx*=-0.4;dmg(75);}
-  if(!hit(car.x,car.y+car.vy,14))car.y+=car.vy;else{car.vy*=-0.4;dmg(75);}
+  if(!hit(car.x+car.vx,car.y,14))car.x+=car.vx;else{car.vx*=-0.4;dmg(65);}
+  if(!hit(car.x,car.y+car.vy,14))car.y+=car.vy;else{car.vy*=-0.4;dmg(65);}
   updTraffic();
   if(balls<5){
     for(let i=0;i<loots.length;i++){
@@ -313,7 +326,7 @@ function loop(){
         balls++;document.getElementById('sc').textContent=balls;loots[i]=makeOneLoot();
         if(balls===1){
           wanted=1;waitTimer=8;dropTimer=10;
-          const nearPd=Math.hypot(car.x-(pdStation.x+130),car.y-(pdStation.y+90))<320;
+          const nearPd=Math.hypot(car.x-(pdStation.x+130),car.y-(pdStation.y+90))<340;
           updateCopsCount(nearPd?1:0);
         }
         else if(balls===2){wanted=2;waitTimer=11;dropTimer=11.5;updateCopsCount(2);}
@@ -324,12 +337,7 @@ function loop(){
       }
     }
   }
-  cops.forEach(c=>{
-    c.a=Math.atan2(car.y-c.y,car.x-c.x);
-    let cx=c.x+Math.cos(c.a)*2.9,cy=c.y+Math.sin(c.a)*2.9;
-    if(!hit(cx,cy,14)){c.x=cx;c.y=cy;}
-    if(Math.hypot(car.x-c.x,car.y-c.y)<26){car.vx*=-0.4;car.vy*=-0.4;dmg(70);}
-  });
+  cops.forEach(c=>moveCop(c));
   if(Math.hypot(car.x-baseZone.x,car.y-baseZone.y)<baseZone.r&&pocket>0&&wanted===0){
     if(baseTimer===0)baseTimer=10;
     baseTimer-=dt;tb.style.display='block';tb.style.background='rgba(39,174,96,.95)';
