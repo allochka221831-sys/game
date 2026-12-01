@@ -28,7 +28,7 @@
   .btn{background:#e67e22;color:#fff;border:none;padding:11px 22px;border-radius:8px;font-size:15px;font-weight:bold;cursor:pointer;margin-top:14px}
   .pad{position:fixed;bottom:14px;left:14px;right:14px;display:none;justify-content:space-between;pointer-events:none;z-index:15}
   .p-grp{display:flex;gap:8px;pointer-events:auto}
-  .p-btn{width:54px;height:54px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.4);border-radius:14px;color:#fff;font-size:20px;display:flex;align-items:center;justify-content:center;cursor:pointer}
+  .p-btn{width:56px;height:56px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.4);border-radius:14px;color:#fff;font-size:22px;display:flex;align-items:center;justify-content:center;cursor:pointer}
 </style>
 </head>
 <body>
@@ -78,7 +78,7 @@
 </div>
 <div class="pad" id="touchPad">
   <div class="p-grp"><div class="p-btn" id="kL">◀</div><div class="p-btn" id="kR">▶</div></div>
-  <div class="p-grp"><div class="p-btn" id="kB">🚀</div><div class="p-btn" id="kD">▼</div><div class="p-btn" id="kU">▲</div></div>
+  <div class="p-grp"><div class="p-btn" id="kD">▼</div><div class="p-btn" id="kU">▲</div></div>
 </div>
 <script>
 const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
@@ -138,21 +138,22 @@ function syncLightUI(){
   for(let n=1;n<=5;n++)document.getElementById('bZ'+n).classList.toggle('off',!zones[n]);
 }
 function pushLightDB(){
-  fetch(DB_URL,{method:'PUT',body:JSON.stringify({lamps:lampsOn,z1:zones,z2:zones,z3:zones,z4:zones,z5:zones})}).catch(()=>{});
+  const data={lamps:lampsOn,z1:zones[1],z2:zones[2],z3:zones[3],z4:zones[4],z5:zones[5]};
+  fetch(DB_URL,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}).catch(()=>{});
 }
 function pullLightDB(){
   fetch(DB_URL).then(r=>r.json()).then(d=>{
     if(!d)return;
     lampsOn=(d.lamps!==false);
-    zones={1:d.z1!==false,2:d.z2!==false,3:d.z3!==false,4:d.z4!==false,5:d.z5!==false};
+    zones[1]=(d.z1!==false);zones[2]=(d.z2!==false);zones[3]=(d.z3!==false);zones[4]=(d.z4!==false);zones[5]=(d.z5!==false);
     syncLightUI();
   }).catch(()=>{});
 }
-setInterval(pullLightDB,1500);
+pullLightDB();setInterval(pullLightDB,1200);
 function togLamps(){lampsOn=!lampsOn;syncLightUI();pushLightDB();}
 function togZ(n){zones[n]=!zones[n];syncLightUI();pushLightDB();}
 function blackout(){
-  const anyOn=lampsOn||zones||zones||zones||zones||zones;
+  const anyOn=lampsOn||zones[1]||zones[2]||zones[3]||zones[4]||zones[5];
   const target=!anyOn;
   lampsOn=target;for(let n=1;n<=5;n++)zones[n]=target;
   syncLightUI();pushLightDB();
@@ -187,7 +188,7 @@ function bindBtn(id,code){
   el.addEventListener('mousedown',down);el.addEventListener('mouseup',up);el.addEventListener('mouseleave',up);
   el.addEventListener('touchstart',down,{passive:false});el.addEventListener('touchend',up);
 }
-bindBtn('kL','ArrowLeft');bindBtn('kR','ArrowRight');bindBtn('kU','ArrowUp');bindBtn('kD','ArrowDown');bindBtn('kB','Space');
+bindBtn('kL','ArrowLeft');bindBtn('kR','ArrowRight');bindBtn('kU','ArrowUp');bindBtn('kD','ArrowDown');
 function hit(x,y,r){
   if(x<65+r||x>MW-65-r)return true;
   if(x<=1955&&(y<65+r||y>1575-r))return true;
@@ -295,13 +296,12 @@ function loop(){
       }
     }
   }
-  const boost=keys.Space?1.5:1;
-  const acc=(keys.ArrowUp||keys.KeyW)?0.28*boost:((keys.ArrowDown||keys.KeyS)?-0.22:0);
+  const acc=(keys.ArrowUp||keys.KeyW)?0.24:((keys.ArrowDown||keys.KeyS)?-0.18:0);
   car.vx+=Math.cos(car.a)*acc;car.vy+=Math.sin(car.a)*acc;
   const fwd=car.vx*Math.cos(car.a)+car.vy*Math.sin(car.a),lat=-car.vx*Math.sin(car.a)+car.vy*Math.cos(car.a);
-  const nFwd=Math.max(-3.2,Math.min(5.2*boost,fwd*0.95)),nLat=lat*0.75;
+  const nFwd=Math.max(-2.6,Math.min(4.2,fwd*0.95)),nLat=lat*0.75;
   car.vx=Math.cos(car.a)*nFwd-Math.sin(car.a)*nLat;car.vy=Math.sin(car.a)*nFwd+Math.cos(car.a)*nLat;
-  const turnSpeed=(Math.abs(nFwd)>0.2?(nFwd>0?1:-1):1)*0.055;
+  const turnSpeed=(Math.abs(nFwd)>0.2?(nFwd>0?1:-1):1)*0.052;
   if(keys.ArrowLeft||keys.KeyA)car.a-=turnSpeed;
   if(keys.ArrowRight||keys.KeyD)car.a+=turnSpeed;
   if(!hit(car.x+car.vx,car.y,14))car.x+=car.vx;else{car.vx*=-0.4;dmg(75);}
@@ -311,7 +311,11 @@ function loop(){
     for(let i=0;i<loots.length;i++){
       if(Math.hypot(car.x-loots[i].x,car.y-loots[i].y)<26){
         balls++;document.getElementById('sc').textContent=balls;loots[i]=makeOneLoot();
-        if(balls===1){wanted=1;waitTimer=8;dropTimer=10;updateCopsCount(0);}
+        if(balls===1){
+          wanted=1;waitTimer=8;dropTimer=10;
+          const nearPd=Math.hypot(car.x-(pdStation.x+130),car.y-(pdStation.y+90))<320;
+          updateCopsCount(nearPd?1:0);
+        }
         else if(balls===2){wanted=2;waitTimer=11;dropTimer=11.5;updateCopsCount(2);}
         else if(balls===3){wanted=3;waitTimer=11;dropTimer=11.5;updateCopsCount(3);}
         else if(balls===4){wanted=4;waitTimer=12;dropTimer=11.7;updateCopsCount(4);}
@@ -322,7 +326,7 @@ function loop(){
   }
   cops.forEach(c=>{
     c.a=Math.atan2(car.y-c.y,car.x-c.x);
-    let cx=c.x+Math.cos(c.a)*3.4,cy=c.y+Math.sin(c.a)*3.4;
+    let cx=c.x+Math.cos(c.a)*2.9,cy=c.y+Math.sin(c.a)*2.9;
     if(!hit(cx,cy,14)){c.x=cx;c.y=cy;}
     if(Math.hypot(car.x-c.x,car.y-c.y)<26){car.vx*=-0.4;car.vy*=-0.4;dmg(70);}
   });
@@ -390,7 +394,6 @@ function loop(){
   if(hitCd%8>3)ctx.globalAlpha=0.4;
   ctx.fillStyle=hero.clr;ctx.fillRect(-16,-9,32,18);ctx.fillStyle='#111';ctx.fillRect(3,-7,7,14);
   ctx.fillStyle='#ff3b30';ctx.fillRect(-16,-7,2,4);ctx.fillRect(-16,3,2,4);
-  if(keys.Space){ctx.fillStyle='#00e5ff';ctx.fillRect(-22,-5,6,10);}
   ctx.restore();ctx.restore();
   if(darkAlpha>0.01){ctx.fillStyle='rgba(3,5,10,'+darkAlpha.toFixed(3)+')';ctx.fillRect(0,0,W,H);}
   ctx.save();ctx.translate(-camX,-camY);ctx.globalCompositeOperation='lighter';
@@ -408,8 +411,8 @@ function loop(){
   ctx.fillStyle=hero.clr;ctx.fillRect(rx+car.x/MW*rw-2.5,ry+car.y/MH*rh-2.5,5,5);
 }
 let ld=0;
-const ldIv=setInterval(()=>{ld+=10;document.getElementById('ldFill').style.width=ld+'%';document.getElementById('ldTxt').textContent='Загрузка Вашингтона, моста и Нью-Йорка... '+ld+'%';if(ld>=100){clearInterval(ldIv);document.getElementById('loadScr').style.display='none';document.getElementById('startScr').style.display='flex';}},160);loop();
+const ldIv=setInterval(()=>{ld+=10;document.getElementById('ldFill').style.width=ld+'%';document.getElementById('ldTxt').textContent='Загрузка Вашингтона, моста и Нью-Йорка... '+ld+'%';if(ld>=100){clearInterval(ldIv);document.getElementById('loadScr').style.display='none';document.getElementById('startScr').style.display='flex';}},160);
+loop();
 </script>
 </body>
 </html>
-
