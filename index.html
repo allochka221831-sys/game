@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-<title>GTA: Grand Series (GTA 1 & GTA 2)</title>
+<title>GTA: Grand Series (GTA 1, GTA 2 & GTA 3)</title>
 <style>
   *{box-sizing:border-box;user-select:none}
   body{margin:0;background:#07090d;color:#fff;font-family:Arial,sans-serif;overflow:hidden;height:100vh}
@@ -21,11 +21,13 @@
   .tmr{position:fixed;top:52px;left:50%;transform:translateX(-50%);background:rgba(192,57,43,.95);color:#fff;padding:6px 14px;border-radius:8px;font-weight:bold;font-size:12px;display:none;z-index:16;text-align:center}
   canvas{display:block;width:100vw;height:100vh}
   .scr{position:fixed;inset:0;background:radial-gradient(circle at top,#16202e,#07090d);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:18px;z-index:25;overflow-y:auto}
-  .ver-grid{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;max-width:720px;width:100%;margin-top:14px}
-  .v-card{flex:1 1 280px;background:rgba(18,24,36,.95);border:2px solid #2c3e50;border-radius:14px;padding:16px;text-align:left;display:flex;flex-direction:column;justify-content:space-between}
+  .ver-grid{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;max-width:960px;width:100%;margin-top:14px}
+  .v-card{flex:1 1 250px;background:rgba(18,24,36,.95);border:2px solid #2c3e50;border-radius:14px;padding:15px;text-align:left;display:flex;flex-direction:column;justify-content:space-between}
   .v-card.hot{border-color:#e67e22}
+  .v-card.soon{border-color:#8e44ad}
   .v-btn{width:100%;background:#3498db;color:#fff;border:none;padding:11px;border-radius:8px;font-size:14px;font-weight:bold;cursor:pointer;margin-top:12px}
   .v-card.hot .v-btn{background:#e67e22}
+  .v-btn.lock{background:#2c3e50;color:#f1c40f;border:1px solid #8e44ad;cursor:not-allowed;font-family:monospace;font-size:15px}
   .ld-bar{width:270px;height:12px;background:#1e272e;border-radius:8px;overflow:hidden;border:1px solid #3498db;margin:12px 0 6px}
   .ld-fill{height:100%;width:0%;background:linear-gradient(90deg,#e67e22,#f1c40f)}
   .char-row{display:flex;gap:10px;margin:14px 0;flex-wrap:wrap;justify-content:center}
@@ -64,23 +66,31 @@
 <canvas id="cv"></canvas>
 <div class="scr" id="hubScr">
   <h1 style="color:#f1c40f;margin:0 0 4px">🎮 ВЫБЕРИ ВЕРСИЮ GTA</h1>
-  <div style="color:#95a5a6;font-size:13px">Обе игры на одном сайте — переключайся в любой момент!</div>
+  <div style="color:#95a5a6;font-size:13px">Все части на одном сайте — переключайся в любой момент!</div>
   <div class="ver-grid">
     <div class="v-card">
       <div>
         <div style="color:#3498db;font-size:11px;font-weight:bold">КЛАССИКА</div>
-        <div style="font-size:18px;font-weight:bold;margin:4px 0">🌙 GTA 1: Ночной город</div>
+        <div style="font-size:17px;font-weight:bold;margin:4px 0">🌙 GTA 1: Ночной город</div>
         <div style="font-size:12px;color:#bdc3c7;line-height:1.4">• Один город (5 районов)<br>• Сбор жёлтых шаров (3+ шара = ★)<br>• Уход от 1 звезды розыска</div>
       </div>
       <button class="v-btn" onclick="selectVer(1)">▶ Играть в GTA 1</button>
     </div>
     <div class="v-card hot">
       <div>
-        <div style="color:#e67e22;font-size:11px;font-weight:bold">🔥 НОВАЯ ЧАСТЬ</div>
-        <div style="font-size:18px;font-weight:bold;margin:4px 0">🌉 GTA 2: Вашингтон → Нью-Йорк</div>
+        <div style="color:#e67e22;font-size:11px;font-weight:bold">🔥 ДОСТУПНО СЕЙЧАС</div>
+        <div style="font-size:17px;font-weight:bold;margin:4px 0">🌉 GTA 2: Вашингтон → Нью-Йорк</div>
         <div style="font-size:12px;color:#bdc3c7;line-height:1.4">• 2 города + мост (13 сек) + Участок полиции<br>• Погони до 5 звёзд и награды до $510<br>• База бандитов в Нью-Йорке ($600)</div>
       </div>
       <button class="v-btn" onclick="selectVer(2)">▶ Играть в GTA 2</button>
+    </div>
+    <div class="v-card soon">
+      <div>
+        <div style="color:#a29bfe;font-size:11px;font-weight:bold">⏳ СКОРО ВЫХОД (04.12 В 17:00)</div>
+        <div style="font-size:17px;font-weight:bold;margin:4px 0">🚁 GTA 3: Финал серии</div>
+        <div style="font-size:12px;color:#bdc3c7;line-height:1.4">• Доступ закрыт до релиза завтра в 17:00<br>• Обратный отсчёт до открытия:</div>
+      </div>
+      <button class="v-btn lock" id="gta3Btn" disabled>🔒 00:00:00</button>
     </div>
   </div>
 </div>
@@ -374,12 +384,13 @@ function loop(){
       }
     }
   }
-  const acc=(keys.ArrowUp||keys.KeyW)?0.13:((keys.ArrowDown||keys.KeyS)?-0.10:0);
+    const spMul=(ver===2?1.8:1);
+  const acc=(keys.ArrowUp||keys.KeyW)?0.13*spMul:((keys.ArrowDown||keys.KeyS)?-0.10*spMul:0);
   car.vx+=Math.cos(car.a)*acc;car.vy+=Math.sin(car.a)*acc;
   const fwd=car.vx*Math.cos(car.a)+car.vy*Math.sin(car.a),lat=-car.vx*Math.sin(car.a)+car.vy*Math.cos(car.a);
-  const nFwd=Math.max(-1.6,Math.min(2.5,fwd*0.95)),nLat=lat*0.75;
+  const nFwd=Math.max(-1.6*spMul,Math.min(2.5*spMul,fwd*0.95)),nLat=lat*0.75;
   car.vx=Math.cos(car.a)*nFwd-Math.sin(car.a)*nLat;car.vy=Math.sin(car.a)*nFwd+Math.cos(car.a)*nLat;
-  const turnSpeed=(Math.abs(nFwd)>0.15?(nFwd>0?1:-1):1)*0.046;
+  const turnSpeed=(Math.abs(nFwd)>0.15?(nFwd>0?1:-1):1)*0.05;
   if(keys.ArrowLeft||keys.KeyA)car.a-=turnSpeed;
   if(keys.ArrowRight||keys.KeyD)car.a+=turnSpeed;
   if(!hit(car.x+car.vx,car.y,14))car.x+=car.vx;else{car.vx*=-0.4;dmg(65);}
@@ -499,7 +510,14 @@ function loop(){
   }
   ctx.fillStyle=hero.clr;ctx.fillRect(rx+car.x/MW*rw-2.5,ry+car.y/MH*rh-2.5,5,5);
 }
-loop();
+loop();const relTime=new Date('2026-12-04T17:00:00+02:00').getTime();
+setInterval(()=>{
+  let diff=Math.max(0,relTime-Date.now());
+  let h=String(Math.floor(diff/3600000)).padStart(2,'0');
+  let m=String(Math.floor((diff%3600000)/60000)).padStart(2,'0');
+  let s=String(Math.floor((diff%60000)/1000)).padStart(2,'0');
+  document.getElementById('gta3Btn').textContent='🔒 '+h+':'+m+':'+s;
+},500);
 </script>
 </body>
 </html>
